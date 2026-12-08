@@ -21,7 +21,7 @@ subCategories: [content-social-media]
 platforms: [WorkBuddy, Claude Code, Codex]
 license: MIT
 agent_created: true
-version: 1.2.5
+version: 1.2.6
 ---
 
 # 案例库全平台发布实战 SOP
