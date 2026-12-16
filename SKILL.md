@@ -21,7 +21,7 @@ subCategories: [content-social-media]
 platforms: [WorkBuddy, Claude Code, Codex]
 license: MIT
 agent_created: true
-version: 1.2.6
+version: 1.2.8
 ---
 
 # 案例库全平台发布实战 SOP
@@ -35,8 +35,8 @@ version: 1.2.6
 
 | Skill | 管什么 | 什么时候读 |
 |---|---|---|
-| `multiplatform-publish-core` | 抽象编排：状态机、幂等、现役闸表、独立双回读判据（**v0.5.2**） | 设计 / 排查发布系统时 |
-| `cn-social-platform-adapters` | **九平台**接口能力、认证门槛、合规红线与被拒案例（**v0.6.2**，现役速查见 `references/platform-matrix.md`） | 判断某平台能不能 API 直发 / 会不会违规时 |
+| `multiplatform-publish-core` | 抽象编排：状态机、幂等、现役闸表、独立双回读判据（**v0.5.7**） | 设计 / 排查发布系统时 |
+| `cn-social-platform-adapters` | **九平台**接口能力、认证门槛、合规红线与被拒案例（**v0.6.3**，现役速查见 `references/platform-matrix.md`） | 判断某平台能不能 API 直发 / 会不会违规时 |
 | **本 skill** | **案例库这条链路怎么跑完一轮**：命令、判据、人工点、台账、**改已发布文章** | 用户说「发」「继续发」「按规则全发」「把线上那篇改一下」时 |
 
 三者互补，不互相覆盖。本 skill 只写**已在本机实测跑通**的做法，未跑通的一律标注「未验证 / 轮空」。
@@ -98,6 +98,8 @@ cd D:/ai-case-library
 🚨 **「无稿 / 空产物闸红」不是停住理由，是触发自己补稿的信号**（MEMORY #6；用户 12-06/07/08 连纠三次）：有旧稿就在旧稿上改稿再发（走官方通道，不另起新稿），没有就按深度母版写 2000+ 厚稿再发，**默认自己补，不问用户「发不发 / 补不补」**——写稿是内部动作，别被铁律 1 的「发布先确认」误覆盖（发布才需确认，补稿不需）。**只有三类才可报阻塞 / 剔除**：① 真·平台硬限（当日额度用完 / 审核中 / 冻结）② 内容禁区（宗教、被用户明确否决的稿，进 `TOPIC_BLOCK` 永久剔除）③ 需要用户数字裁定且数字缺失。**绝不允许**把「本地无稿」列成「轮空 / 待用户决定」甩回去。
 
 用户不在场时照常执行「补稿 + 全自动 + 数字无需裁定」的子集，只把扫码 / 滑块 / 数字裁定这几条真需要人的停住，并如实报出停住了哪些——**「无稿」不在需停住的清单里**。
+
+**代码闸兜底（2026-12-09，#326）**：上面这条已编译进代码——`publish_slot.decide()` 真无稿返回 `need_new_draft=True`（不再静默 blocked），`publish_one` 退出码 **4**（参数错误 2 / 普通失败 1），见码 4 立即新写稿再发、不许当「今天不发」收工；`--allow-same-kind` 显式改发另一类是合法出口。`publish_slot --draft-gaps` / `ledger_health --draft-gaps` 是当日轮空缺口的体检闸（有缺口 rc≠0），补稿重发后自动消解；豁免只认 `data/no_draft_waivers.json`（用户明确否决该篇才写，默认零豁免）。详见 `docs/RECORD-2026-12-09-blocked-audit.md`。
 
 ### S2 · 选稿
 
@@ -161,7 +163,7 @@ NO_PROXY='*' CHROME_HEADED=1 /c/Python315/python.exe -u -X utf8 scripts/bili2_fi
 判据与命令全表见 `references/verification.md`。收尾核三件事：
 
 1. `platform_posts` 里 `state` / `remote_id` / `published_at` 与平台侧一致；**draft 行不许带 `published_at`**。
-2. 补正只做单行 `UPDATE`（先 `cp data/ledger.db tmp/ledger_backup_<ts>.db`），再跑 `publish_guard.check_dupe()` 验证会拦重发、跑 `publish_slot.decide()` 确认计数不变。
+2. 补正**先分类再选工具**：① 只补空 `remote_id` → `scripts/backfill_remote_id.py --in <清单.json>`；② 陈旧 `published_at` 打回真时点（**只前进、拒绝回拨**）→ `scripts/fix_published_at.py --in <清单.json>`。两者**默认干跑只读校验、`--apply` 才写**（自带备份 + rowcount + 零漂移回读，别再手写 `cp` + 单行 `UPDATE`）；真值从平台侧回读核验后由调用方写进清单，工具不猜不联网。③ `state` / `note` / `title` 与 rid/pt 在**同一条原子 UPDATE** 的混合修复（如 PROMOTE 改 published）不属于 A/B，仍手写单行 `UPDATE`（先 `cp data/ledger.db tmp/ledger_backup_<ts>.db`）。写完一律跑 `publish_guard.check_dupe()` 验证会拦重发、`publish_slot.decide()` 确认计数不变。⛔ 已 published 行的 `published_at` 不许被旧值回拨（#330 `db._later_ts`）。
 3. 写 `docs/PRD.md` 新编号（贴**实测命令 + 响应**，不写「已修好」的结论）与当日流水 `.workbuddy/memory/YYYY-MM-DD.md`。提交 / 推远端需另行确认。
 4. 台账与平台对不上（体检报 STALE / ORPHAN / NO_ID / DUP，或 `git diff` 里 manifest 大量状态回落）⇒ **先走 S7**，别直接改。
 
@@ -369,7 +371,11 @@ CSDN 作者名随账号不同，URL 前缀沿用旧行。
 | `scripts/preflight.py` | 每轮 S0 跑一次；只读，输出档期 / 端口 / 今日台账 / 异常 draft 行 |
 
 项目内工具不随本 skill 分发，均位于 `D:/ai-case-library/scripts/`，调用前先确认文件存在。
-本版（1.2.4）固化 2026-12-05 两朵云驳回事故的三条红线与对应代码闸：①**正文出处句禁写**
+1.2.8（2026-12-16）S7 补正收口到两个正式工具：只补空 `remote_id` 走 `backfill_remote_id.py`、
+陈旧 `published_at` 走 `fix_published_at.py`（均默认干跑、`--apply` 才写、自带备份与零漂移回读）；
+混合原子写仍手写单行 UPDATE。配套 `published_at` 只前进不回退（#330 `db._later_ts`）。
+1.2.7（2026-12-09）把红线 #6「无稿补稿再发」的**代码闸**写进 S1——`decide()` 真无稿返回 `need_new_draft` / `publish_one` 退出码 4 / `--draft-gaps` 体检闸 / `no_draft_waivers.json` 豁免，详见 `docs/RECORD-2026-12-09-blocked-audit.md`。
+1.2.4（2026-12-05）固化两朵云驳回事故的三条红线与对应代码闸：①**正文出处句禁写**
 （`gen_case_drafts` 改 HTML 注释 + `publish_guard.EXPOSED_SOURCE` 全平台 block，用户红线 #30）；
 ②**薄稿不直接发**（`--gen` 只是草稿起点，须人工加厚成工程拆解版，#31）；③**建草稿补点前
 复核草稿箱**（`yun_draft_cdp` 用 listDraft 多轮回读，杜绝同 md5 重复稿）。另修正 S0 第 4 条
@@ -389,7 +395,9 @@ CSDN 作者名随账号不同，URL 前缀沿用旧行。
 | `bili_published_reconcile.py [--apply] [--json <f>]` | B站已发侧对账（STALE 换 id / ORPHAN 补登 / PROMOTE 改 published / GHOST 清幽灵草稿 id）；同一 case 已有已发 id 还冒同标题 ⇒ `DUP_PUB` 交人 |
 | `toutiao_published_reconcile.py [--apply]` | 头条同上 + NO_ID（台账 title 空，标题取自 `out/toutiao/<case>/meta.json`） |
 | `wechat_backfill_appmsgid.py [--apply]` | 公众号补 `appmsgid`（已发表侧只能按标题认亲，群发后 id 会从 `100000xxx` 变 `2247xxxxxx`） |
-| `_oneoff/xhs_backfill_noid.py [--apply]` | 小红书补 `note_id` |
+| `_oneoff/xhs_backfill_noid.py [--apply]` | 小红书补 `note_id`；补 `remote_id` 的空行优先用下面 `backfill_remote_id.py`（清单驱动、只补空、串号拒写） |
+| `backfill_remote_id.py --in <清单.json> [--apply]` | **只补空 `remote_id`** 的正式入口（#333）：清单驱动、真值由调用方回读核验、只补空不覆盖、串号/重复/缺行/非 published 拒写；默认干跑，`--apply` 才写（备份 + 单条 UPDATE + manifest 单条 patch + rowcount + 零漂移回读） |
+| `fix_published_at.py --in <清单.json> [--apply]` | **陈旧 `published_at` 打回真时点**的正式入口（#334）：只前进、拒绝回拨（早于 db 现值整批拒），草稿/deleted 行拒写；默认干跑，`--apply` 才写（备份 + 单字段 UPDATE + manifest `at` 单条 patch + rowcount + 零漂移回读） |
 | `bili_article_delete.py --aid <aid> [--show] [--yes]` | B站删专栏（`x/web/article/delete` + `csrf`）；默认干跑、删后独立回读。⚠ 不返还额度 |
 | `pub_reconcile.py [--platform <p>] [--apply] [--apply-cloud] [--delay <s>]` | **另外五家**已发侧对账：CSDN/博客园/知乎拉列表做全类对账；阿里云/腾讯云逐篇匿名公开页核验（没有列表接口，做不到 ORPHAN）。默认只读；`--apply-cloud` 才允许把「公开页看不到」的 published 落 auditing |
 | `test_pub_reconcile.py` | 上面那支的纯函数回归锁（16 项：id 抠取 / 空标题不算证据 / 重复稿不覆盖 / 跨平台认亲 / 缺 case 不补登） |
