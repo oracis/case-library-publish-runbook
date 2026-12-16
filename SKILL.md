@@ -8,7 +8,7 @@ subCategories: [content-social-media]
 platforms: [WorkBuddy, Claude Code, Codex]
 license: MIT
 agent_created: true
-version: 1.2.9
+version: 1.2.10
 ---
 
 # 案例库全平台发布实战 SOP
@@ -358,7 +358,8 @@ CSDN 作者名随账号不同，URL 前缀沿用旧行。
 | `scripts/preflight.py` | 每轮 S0 跑一次；只读，输出档期 / 端口 / 今日台账 / 异常 draft 行 |
 
 项目内工具不随本 skill 分发，均位于 `D:/ai-case-library/scripts/`，调用前先确认文件存在。
-1.2.9（2026-12-16）frontmatter `description` 从 YAML 块标量（`|`）改为单行普通标量，消除发布预检的「块标量 / 过短 1 字符」两条 WARN（预检工具用朴素解析读块标量会读成 1 个字符；平台解析实务无差异）。文字内容不变，仅写法修正。按用户指示只重发市场，GitHub 源码仓保持 1.2.8 不动。
+1.2.10（2026-12-16）更正 1.2.9 沿革措辞：源码仓随后已推到 1.2.9、再随本版推到 1.2.10，SkillHub / ClawHub / GitHub **三平台版本对齐**；内容除沿革与版本号外不变。
+1.2.9（2026-12-16）frontmatter `description` 从 YAML 块标量（`|`）改为单行普通标量，消除发布预检的「块标量 / 过短 1 字符」两条 WARN（预检工具用朴素解析读块标量会读成 1 个字符；平台解析实务无差异）。文字内容不变，仅写法修正。发布当日先只重发两市场，源码仓一度保持 1.2.8；随后补齐——源码仓先推 1.2.9、本版再推 1.2.10，三平台已对齐（见 1.2.10）。
 1.2.8（2026-12-16）S7 补正收口到两个正式工具：只补空 `remote_id` 走 `backfill_remote_id.py`、
 陈旧 `published_at` 走 `fix_published_at.py`（均默认干跑、`--apply` 才写、自带备份与零漂移回读）；
 混合原子写仍手写单行 UPDATE。配套 `published_at` 只前进不回退（#330 `db._later_ts`）。
