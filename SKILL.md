@@ -2,26 +2,13 @@
 name: case-library-publish-runbook
 slug: case-library-publish-runbook
 displayName: 案例库全平台发布实战 SOP
-description: |
-  把 D:/ai-case-library 的案例稿按档期规则发到九个内容平台的**可执行 SOP**：
-  「档期判定 → FIFO 选稿 → 旧稿改稿 → 逐闸干跑 → 真发 → 独立双回读 → 台账落盘」，
-  含每个平台的具体命令、人工介入点（扫码 / 滑块 / 数字裁定）、发布成功唯一判据、
-  阿里云三态口径、两朵云建稿/改稿陷阱、已发布文章正文/摘要更新（腾讯云）与**台账对账**
-  （STALE / ORPHAN / PROMOTE / GHOST / NO_ID / DUP 六类、重复稿删哪条、按标题补 id）。
-  当用户说「全平台按规则发布文章」「今天发什么」「继续发」「我回来了，继续发」
-  「发各个平台」「按档期发」「这个平台为什么没发」「发布失败要不要重发」
-  「草稿箱有旧稿怎么办」「发完对一下台账」「按规则全发」
-  「把已发布那篇改一下 / 补技术段落 / 同步线上正文」
-  「只改摘要 / 摘要不对 / 摘要跟正文对不上」
-  「批量改台账」「台账跟平台对不上」「体检报 STALE / ORPHAN / NO_ID」「这篇是不是重复稿」时使用。
-  ⚠ 只管案例库这条链路的**执行**；抽象编排原理见 `multiplatform-publish-core`，
-  平台接口差异与合规红线见 `cn-social-platform-adapters`。
+description: 把 D:/ai-case-library 的案例稿按档期规则发到九个内容平台的**可执行 SOP**：「档期判定 → FIFO 选稿 → 旧稿改稿 → 逐闸干跑 → 真发 → 独立双回读 → 台账落盘」，含每个平台的具体命令、人工介入点（扫码 / 滑块 / 数字裁定）、发布成功唯一判据、阿里云三态口径、两朵云建稿/改稿陷阱、已发布文章正文/摘要更新（腾讯云）与**台账对账**（STALE / ORPHAN / PROMOTE / GHOST / NO_ID / DUP 六类、重复稿删哪条、按标题补 id）。当用户说「全平台按规则发布文章」「今天发什么」「继续发」「我回来了，继续发」「发各个平台」「按档期发」「这个平台为什么没发」「发布失败要不要重发」「草稿箱有旧稿怎么办」「发完对一下台账」「按规则全发」「把已发布那篇改一下 / 补技术段落 / 同步线上正文」「只改摘要 / 摘要不对 / 摘要跟正文对不上」「批量改台账」「台账跟平台对不上」「体检报 STALE / ORPHAN / NO_ID」「这篇是不是重复稿」时使用。⚠ 只管案例库这条链路的**执行**；抽象编排原理见 `multiplatform-publish-core`，平台接口差异与合规红线见 `cn-social-platform-adapters`。
 category: content-creation
 subCategories: [content-social-media]
 platforms: [WorkBuddy, Claude Code, Codex]
 license: MIT
 agent_created: true
-version: 1.2.8
+version: 1.2.9
 ---
 
 # 案例库全平台发布实战 SOP
@@ -371,6 +358,7 @@ CSDN 作者名随账号不同，URL 前缀沿用旧行。
 | `scripts/preflight.py` | 每轮 S0 跑一次；只读，输出档期 / 端口 / 今日台账 / 异常 draft 行 |
 
 项目内工具不随本 skill 分发，均位于 `D:/ai-case-library/scripts/`，调用前先确认文件存在。
+1.2.9（2026-12-16）frontmatter `description` 从 YAML 块标量（`|`）改为单行普通标量，消除发布预检的「块标量 / 过短 1 字符」两条 WARN（预检工具用朴素解析读块标量会读成 1 个字符；平台解析实务无差异）。文字内容不变，仅写法修正。按用户指示只重发市场，GitHub 源码仓保持 1.2.8 不动。
 1.2.8（2026-12-16）S7 补正收口到两个正式工具：只补空 `remote_id` 走 `backfill_remote_id.py`、
 陈旧 `published_at` 走 `fix_published_at.py`（均默认干跑、`--apply` 才写、自带备份与零漂移回读）；
 混合原子写仍手写单行 UPDATE。配套 `published_at` 只前进不回退（#330 `db._later_ts`）。
